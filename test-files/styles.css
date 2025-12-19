@@ -1,0 +1,28 @@
+/* Test CSS file with various color formats */
+
+.header {
+  background-color: #ff5733;
+  color: white;
+  border: 1px solid #333;
+}
+
+.button {
+  background: rgb(255, 99, 71);
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.card {
+  background: hsl(120, 100%, 50%);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.footer {
+  color: blue;
+  background: #f0f0f0;
+}
+
+.accent {
+  color: hsla(210, 50%, 50%, 0.8);
+  background-color: lightblue;
+}

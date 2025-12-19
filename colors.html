@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Report - what-color</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #f5f5f5;
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 32px;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 30px;
+      margin-top: 20px;
+      font-size: 16px;
+      color: #666;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .color-card {
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+
+    .color-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .color-swatch {
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: bold;
+      position: relative;
+    }
+
+    .color-info {
+      padding: 15px;
+      background: white;
+    }
+
+    .color-value {
+      font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+      font-size: 14px;
+      color: #333;
+      word-break: break-all;
+      margin-bottom: 5px;
+    }
+
+    .color-count {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .copy-notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #333;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .copy-notification.show {
+      opacity: 1;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 8px;
+      max-width: 800px;
+      max-height: 80vh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      padding: 20px 30px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      font-size: 18px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .modal-color-swatch {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+    }
+
+    .modal-color-name {
+      font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+    }
+
+    .copy-button {
+      background: #0066cc;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-right: 10px;
+    }
+
+    .copy-button:hover {
+      background: #0052a3;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 28px;
+      color: #999;
+      cursor: pointer;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .modal-close:hover {
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    .modal-body {
+      padding: 20px 30px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .location-list {
+      list-style: none;
+    }
+
+    .location-item {
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.2s;
+    }
+
+    .location-item:last-child {
+      border-bottom: none;
+    }
+
+    .location-item:hover {
+      background: #f9f9f9;
+    }
+
+    .location-file {
+      font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+      font-size: 14px;
+      color: #0066cc;
+      margin-bottom: 4px;
+    }
+
+    .location-line {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .locations-summary {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    @media (max-width: 768px) {
+      .color-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+      }
+
+      .color-swatch {
+        height: 120px;
+        font-size: 28px;
+      }
+
+      .stats {
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .modal-content {
+        max-height: 90vh;
+      }
+
+      .modal-header {
+        padding: 15px 20px;
+      }
+
+      .modal-body {
+        padding: 15px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Color Report</h1>
+      <div class="stats">
+        <div class="stat-item">
+          <span class="stat-value">182</span>
+          <span class="stat-label">Unique Colors</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">720</span>
+          <span class="stat-label">Total Occurrences</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="color-grid">
+      <div class="color-card" onclick="showColorDetails('white')">
+        <div class="color-swatch" style="background-color: white; color: #000000;">
+          26
+        </div>
+        <div class="color-info">
+          <div class="color-value">white</div>
+          <div class="color-count">26 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#000000')">
+        <div class="color-swatch" style="background-color: #000000; color: #ffffff;">
+          21
+        </div>
+        <div class="color-info">
+          <div class="color-value">#000000</div>
+          <div class="color-count">21 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#333')">
+        <div class="color-swatch" style="background-color: #333; color: #ffffff;">
+          17
+        </div>
+        <div class="color-info">
+          <div class="color-value">#333</div>
+          <div class="color-count">17 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#f5f5f5')">
+        <div class="color-swatch" style="background-color: #f5f5f5; color: #000000;">
+          12
+        </div>
+        <div class="color-info">
+          <div class="color-value">#f5f5f5</div>
+          <div class="color-count">12 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#fff')">
+        <div class="color-swatch" style="background-color: #fff; color: #000000;">
+          11
+        </div>
+        <div class="color-info">
+          <div class="color-value">#fff</div>
+          <div class="color-count">11 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#ffffff')">
+        <div class="color-swatch" style="background-color: #ffffff; color: #000000;">
+          11
+        </div>
+        <div class="color-info">
+          <div class="color-value">#ffffff</div>
+          <div class="color-count">11 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgba(0, 0, 0, 0.1)')">
+        <div class="color-swatch" style="background-color: rgba(0, 0, 0, 0.1); color: #ffffff;">
+          11
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgba(0, 0, 0, 0.1)</div>
+          <div class="color-count">11 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('black')">
+        <div class="color-swatch" style="background-color: black; color: #000000;">
+          11
+        </div>
+        <div class="color-info">
+          <div class="color-value">black</div>
+          <div class="color-count">11 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('red')">
+        <div class="color-swatch" style="background-color: red; color: #000000;">
+          9
+        </div>
+        <div class="color-info">
+          <div class="color-value">red</div>
+          <div class="color-count">9 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('blue')">
+        <div class="color-swatch" style="background-color: blue; color: #000000;">
+          9
+        </div>
+        <div class="color-info">
+          <div class="color-value">blue</div>
+          <div class="color-count">9 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightblue')">
+        <div class="color-swatch" style="background-color: lightblue; color: #000000;">
+          9
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightblue</div>
+          <div class="color-count">9 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgba(255, 255, 255, 0.5)')">
+        <div class="color-swatch" style="background-color: rgba(255, 255, 255, 0.5); color: #000000;">
+          8
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgba(255, 255, 255, 0.5)</div>
+          <div class="color-count">8 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('hsl(120, 100%, 50%)')">
+        <div class="color-swatch" style="background-color: hsl(120, 100%, 50%); color: #000000;">
+          8
+        </div>
+        <div class="color-info">
+          <div class="color-value">hsl(120, 100%, 50%)</div>
+          <div class="color-count">8 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#f0f0f0')">
+        <div class="color-swatch" style="background-color: #f0f0f0; color: #000000;">
+          8
+        </div>
+        <div class="color-info">
+          <div class="color-value">#f0f0f0</div>
+          <div class="color-count">8 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('yellow')">
+        <div class="color-swatch" style="background-color: yellow; color: #000000;">
+          8
+        </div>
+        <div class="color-info">
+          <div class="color-value">yellow</div>
+          <div class="color-count">8 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#666')">
+        <div class="color-swatch" style="background-color: #666; color: #ffffff;">
+          7
+        </div>
+        <div class="color-info">
+          <div class="color-value">#666</div>
+          <div class="color-count">7 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#999')">
+        <div class="color-swatch" style="background-color: #999; color: #000000;">
+          7
+        </div>
+        <div class="color-info">
+          <div class="color-value">#999</div>
+          <div class="color-count">7 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#ff5733')">
+        <div class="color-swatch" style="background-color: #ff5733; color: #000000;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">#ff5733</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgb(255, 99, 71)')">
+        <div class="color-swatch" style="background-color: rgb(255, 99, 71); color: #000000;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgb(255, 99, 71)</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('hsla(210, 50%, 50%, 0.8)')">
+        <div class="color-swatch" style="background-color: hsla(210, 50%, 50%, 0.8); color: #000000;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">hsla(210, 50%, 50%, 0.8)</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#2c3e50')">
+        <div class="color-swatch" style="background-color: #2c3e50; color: #ffffff;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">#2c3e50</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgb(52, 152, 219)')">
+        <div class="color-swatch" style="background-color: rgb(52, 152, 219); color: #000000;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgb(52, 152, 219)</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#2980b9')">
+        <div class="color-swatch" style="background-color: #2980b9; color: #ffffff;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">#2980b9</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgba(231, 76, 60, 0.9)')">
+        <div class="color-swatch" style="background-color: rgba(231, 76, 60, 0.9); color: #ffffff;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgba(231, 76, 60, 0.9)</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#e74c3c')">
+        <div class="color-swatch" style="background-color: #e74c3c; color: #ffffff;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">#e74c3c</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgb(46, 204, 113)')">
+        <div class="color-swatch" style="background-color: rgb(46, 204, 113); color: #000000;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgb(46, 204, 113)</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgb(100, 100, 100)')">
+        <div class="color-swatch" style="background-color: rgb(100, 100, 100); color: #ffffff;">
+          6
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgb(100, 100, 100)</div>
+          <div class="color-count">6 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#0066cc')">
+        <div class="color-swatch" style="background-color: #0066cc; color: #ffffff;">
+          5
+        </div>
+        <div class="color-info">
+          <div class="color-value">#0066cc</div>
+          <div class="color-count">5 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#fff0')">
+        <div class="color-swatch" style="background-color: #fff0; color: #ffffff;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">#fff0</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#ffffff00')">
+        <div class="color-swatch" style="background-color: #ffffff00; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">#ffffff00</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgb(255, 255, 255)')">
+        <div class="color-swatch" style="background-color: rgb(255, 255, 255); color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgb(255, 255, 255)</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('hsla(120, 100%, 50%, 0.5)')">
+        <div class="color-swatch" style="background-color: hsla(120, 100%, 50%, 0.5); color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">hsla(120, 100%, 50%, 0.5)</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgba(0, 0, 0, 0.15)')">
+        <div class="color-swatch" style="background-color: rgba(0, 0, 0, 0.15); color: #ffffff;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgba(0, 0, 0, 0.15)</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgba(0, 0, 0, 0.7)')">
+        <div class="color-swatch" style="background-color: rgba(0, 0, 0, 0.7); color: #ffffff;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgba(0, 0, 0, 0.7)</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rgba(0, 0, 0, 0.3)')">
+        <div class="color-swatch" style="background-color: rgba(0, 0, 0, 0.3); color: #ffffff;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">rgba(0, 0, 0, 0.3)</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#e0e0e0')">
+        <div class="color-swatch" style="background-color: #e0e0e0; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">#e0e0e0</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#ddd')">
+        <div class="color-swatch" style="background-color: #ddd; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">#ddd</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#0052a3')">
+        <div class="color-swatch" style="background-color: #0052a3; color: #ffffff;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">#0052a3</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('#f9f9f9')">
+        <div class="color-swatch" style="background-color: #f9f9f9; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">#f9f9f9</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('aliceblue')">
+        <div class="color-swatch" style="background-color: aliceblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">aliceblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('antiquewhite')">
+        <div class="color-swatch" style="background-color: antiquewhite; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">antiquewhite</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('aqua')">
+        <div class="color-swatch" style="background-color: aqua; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">aqua</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('aquamarine')">
+        <div class="color-swatch" style="background-color: aquamarine; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">aquamarine</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('azure')">
+        <div class="color-swatch" style="background-color: azure; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">azure</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('beige')">
+        <div class="color-swatch" style="background-color: beige; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">beige</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('bisque')">
+        <div class="color-swatch" style="background-color: bisque; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">bisque</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('blanchedalmond')">
+        <div class="color-swatch" style="background-color: blanchedalmond; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">blanchedalmond</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('blueviolet')">
+        <div class="color-swatch" style="background-color: blueviolet; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">blueviolet</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('brown')">
+        <div class="color-swatch" style="background-color: brown; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">brown</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('burlywood')">
+        <div class="color-swatch" style="background-color: burlywood; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">burlywood</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('cadetblue')">
+        <div class="color-swatch" style="background-color: cadetblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">cadetblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('chartreuse')">
+        <div class="color-swatch" style="background-color: chartreuse; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">chartreuse</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('chocolate')">
+        <div class="color-swatch" style="background-color: chocolate; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">chocolate</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('coral')">
+        <div class="color-swatch" style="background-color: coral; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">coral</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('cornflowerblue')">
+        <div class="color-swatch" style="background-color: cornflowerblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">cornflowerblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('cornsilk')">
+        <div class="color-swatch" style="background-color: cornsilk; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">cornsilk</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('crimson')">
+        <div class="color-swatch" style="background-color: crimson; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">crimson</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('cyan')">
+        <div class="color-swatch" style="background-color: cyan; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">cyan</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkblue')">
+        <div class="color-swatch" style="background-color: darkblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkcyan')">
+        <div class="color-swatch" style="background-color: darkcyan; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkcyan</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkgoldenrod')">
+        <div class="color-swatch" style="background-color: darkgoldenrod; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkgoldenrod</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkgray')">
+        <div class="color-swatch" style="background-color: darkgray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkgray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkgrey')">
+        <div class="color-swatch" style="background-color: darkgrey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkgrey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkgreen')">
+        <div class="color-swatch" style="background-color: darkgreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkgreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkkhaki')">
+        <div class="color-swatch" style="background-color: darkkhaki; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkkhaki</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkmagenta')">
+        <div class="color-swatch" style="background-color: darkmagenta; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkmagenta</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkolivegreen')">
+        <div class="color-swatch" style="background-color: darkolivegreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkolivegreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkorange')">
+        <div class="color-swatch" style="background-color: darkorange; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkorange</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkorchid')">
+        <div class="color-swatch" style="background-color: darkorchid; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkorchid</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkred')">
+        <div class="color-swatch" style="background-color: darkred; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkred</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darksalmon')">
+        <div class="color-swatch" style="background-color: darksalmon; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darksalmon</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkseagreen')">
+        <div class="color-swatch" style="background-color: darkseagreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkseagreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkslateblue')">
+        <div class="color-swatch" style="background-color: darkslateblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkslateblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkslategray')">
+        <div class="color-swatch" style="background-color: darkslategray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkslategray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkslategrey')">
+        <div class="color-swatch" style="background-color: darkslategrey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkslategrey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkturquoise')">
+        <div class="color-swatch" style="background-color: darkturquoise; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkturquoise</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('darkviolet')">
+        <div class="color-swatch" style="background-color: darkviolet; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">darkviolet</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('deeppink')">
+        <div class="color-swatch" style="background-color: deeppink; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">deeppink</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('deepskyblue')">
+        <div class="color-swatch" style="background-color: deepskyblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">deepskyblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('dimgray')">
+        <div class="color-swatch" style="background-color: dimgray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">dimgray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('dimgrey')">
+        <div class="color-swatch" style="background-color: dimgrey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">dimgrey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('dodgerblue')">
+        <div class="color-swatch" style="background-color: dodgerblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">dodgerblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('firebrick')">
+        <div class="color-swatch" style="background-color: firebrick; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">firebrick</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('floralwhite')">
+        <div class="color-swatch" style="background-color: floralwhite; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">floralwhite</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('forestgreen')">
+        <div class="color-swatch" style="background-color: forestgreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">forestgreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('fuchsia')">
+        <div class="color-swatch" style="background-color: fuchsia; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">fuchsia</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('gainsboro')">
+        <div class="color-swatch" style="background-color: gainsboro; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">gainsboro</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('ghostwhite')">
+        <div class="color-swatch" style="background-color: ghostwhite; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">ghostwhite</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('gold')">
+        <div class="color-swatch" style="background-color: gold; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">gold</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('goldenrod')">
+        <div class="color-swatch" style="background-color: goldenrod; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">goldenrod</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('gray')">
+        <div class="color-swatch" style="background-color: gray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">gray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('grey')">
+        <div class="color-swatch" style="background-color: grey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">grey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('green')">
+        <div class="color-swatch" style="background-color: green; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">green</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('greenyellow')">
+        <div class="color-swatch" style="background-color: greenyellow; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">greenyellow</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('honeydew')">
+        <div class="color-swatch" style="background-color: honeydew; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">honeydew</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('hotpink')">
+        <div class="color-swatch" style="background-color: hotpink; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">hotpink</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('indianred')">
+        <div class="color-swatch" style="background-color: indianred; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">indianred</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('indigo')">
+        <div class="color-swatch" style="background-color: indigo; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">indigo</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('ivory')">
+        <div class="color-swatch" style="background-color: ivory; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">ivory</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('khaki')">
+        <div class="color-swatch" style="background-color: khaki; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">khaki</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lavender')">
+        <div class="color-swatch" style="background-color: lavender; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lavender</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lavenderblush')">
+        <div class="color-swatch" style="background-color: lavenderblush; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lavenderblush</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lawngreen')">
+        <div class="color-swatch" style="background-color: lawngreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lawngreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lemonchiffon')">
+        <div class="color-swatch" style="background-color: lemonchiffon; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lemonchiffon</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightcoral')">
+        <div class="color-swatch" style="background-color: lightcoral; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightcoral</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightcyan')">
+        <div class="color-swatch" style="background-color: lightcyan; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightcyan</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightgoldenrodyellow')">
+        <div class="color-swatch" style="background-color: lightgoldenrodyellow; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightgoldenrodyellow</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightgray')">
+        <div class="color-swatch" style="background-color: lightgray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightgray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightgrey')">
+        <div class="color-swatch" style="background-color: lightgrey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightgrey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightgreen')">
+        <div class="color-swatch" style="background-color: lightgreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightgreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightpink')">
+        <div class="color-swatch" style="background-color: lightpink; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightpink</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightsalmon')">
+        <div class="color-swatch" style="background-color: lightsalmon; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightsalmon</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightseagreen')">
+        <div class="color-swatch" style="background-color: lightseagreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightseagreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightskyblue')">
+        <div class="color-swatch" style="background-color: lightskyblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightskyblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightslategray')">
+        <div class="color-swatch" style="background-color: lightslategray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightslategray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightslategrey')">
+        <div class="color-swatch" style="background-color: lightslategrey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightslategrey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightsteelblue')">
+        <div class="color-swatch" style="background-color: lightsteelblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightsteelblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lightyellow')">
+        <div class="color-swatch" style="background-color: lightyellow; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lightyellow</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('lime')">
+        <div class="color-swatch" style="background-color: lime; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">lime</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('limegreen')">
+        <div class="color-swatch" style="background-color: limegreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">limegreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('linen')">
+        <div class="color-swatch" style="background-color: linen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">linen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('magenta')">
+        <div class="color-swatch" style="background-color: magenta; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">magenta</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('maroon')">
+        <div class="color-swatch" style="background-color: maroon; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">maroon</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumaquamarine')">
+        <div class="color-swatch" style="background-color: mediumaquamarine; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumaquamarine</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumblue')">
+        <div class="color-swatch" style="background-color: mediumblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumorchid')">
+        <div class="color-swatch" style="background-color: mediumorchid; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumorchid</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumpurple')">
+        <div class="color-swatch" style="background-color: mediumpurple; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumpurple</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumseagreen')">
+        <div class="color-swatch" style="background-color: mediumseagreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumseagreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumslateblue')">
+        <div class="color-swatch" style="background-color: mediumslateblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumslateblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumspringgreen')">
+        <div class="color-swatch" style="background-color: mediumspringgreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumspringgreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumturquoise')">
+        <div class="color-swatch" style="background-color: mediumturquoise; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumturquoise</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mediumvioletred')">
+        <div class="color-swatch" style="background-color: mediumvioletred; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mediumvioletred</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('midnightblue')">
+        <div class="color-swatch" style="background-color: midnightblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">midnightblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mintcream')">
+        <div class="color-swatch" style="background-color: mintcream; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mintcream</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('mistyrose')">
+        <div class="color-swatch" style="background-color: mistyrose; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">mistyrose</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('moccasin')">
+        <div class="color-swatch" style="background-color: moccasin; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">moccasin</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('navajowhite')">
+        <div class="color-swatch" style="background-color: navajowhite; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">navajowhite</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('navy')">
+        <div class="color-swatch" style="background-color: navy; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">navy</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('oldlace')">
+        <div class="color-swatch" style="background-color: oldlace; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">oldlace</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('olive')">
+        <div class="color-swatch" style="background-color: olive; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">olive</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('olivedrab')">
+        <div class="color-swatch" style="background-color: olivedrab; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">olivedrab</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('orange')">
+        <div class="color-swatch" style="background-color: orange; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">orange</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('orangered')">
+        <div class="color-swatch" style="background-color: orangered; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">orangered</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('orchid')">
+        <div class="color-swatch" style="background-color: orchid; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">orchid</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('palegoldenrod')">
+        <div class="color-swatch" style="background-color: palegoldenrod; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">palegoldenrod</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('palegreen')">
+        <div class="color-swatch" style="background-color: palegreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">palegreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('paleturquoise')">
+        <div class="color-swatch" style="background-color: paleturquoise; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">paleturquoise</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('palevioletred')">
+        <div class="color-swatch" style="background-color: palevioletred; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">palevioletred</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('papayawhip')">
+        <div class="color-swatch" style="background-color: papayawhip; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">papayawhip</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('peachpuff')">
+        <div class="color-swatch" style="background-color: peachpuff; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">peachpuff</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('peru')">
+        <div class="color-swatch" style="background-color: peru; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">peru</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('pink')">
+        <div class="color-swatch" style="background-color: pink; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">pink</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('plum')">
+        <div class="color-swatch" style="background-color: plum; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">plum</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('powderblue')">
+        <div class="color-swatch" style="background-color: powderblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">powderblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('purple')">
+        <div class="color-swatch" style="background-color: purple; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">purple</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rebeccapurple')">
+        <div class="color-swatch" style="background-color: rebeccapurple; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">rebeccapurple</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('rosybrown')">
+        <div class="color-swatch" style="background-color: rosybrown; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">rosybrown</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('royalblue')">
+        <div class="color-swatch" style="background-color: royalblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">royalblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('saddlebrown')">
+        <div class="color-swatch" style="background-color: saddlebrown; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">saddlebrown</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('salmon')">
+        <div class="color-swatch" style="background-color: salmon; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">salmon</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('sandybrown')">
+        <div class="color-swatch" style="background-color: sandybrown; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">sandybrown</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('seagreen')">
+        <div class="color-swatch" style="background-color: seagreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">seagreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('seashell')">
+        <div class="color-swatch" style="background-color: seashell; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">seashell</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('sienna')">
+        <div class="color-swatch" style="background-color: sienna; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">sienna</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('silver')">
+        <div class="color-swatch" style="background-color: silver; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">silver</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('skyblue')">
+        <div class="color-swatch" style="background-color: skyblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">skyblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('slateblue')">
+        <div class="color-swatch" style="background-color: slateblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">slateblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('slategray')">
+        <div class="color-swatch" style="background-color: slategray; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">slategray</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('slategrey')">
+        <div class="color-swatch" style="background-color: slategrey; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">slategrey</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('snow')">
+        <div class="color-swatch" style="background-color: snow; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">snow</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('springgreen')">
+        <div class="color-swatch" style="background-color: springgreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">springgreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('steelblue')">
+        <div class="color-swatch" style="background-color: steelblue; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">steelblue</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('tan')">
+        <div class="color-swatch" style="background-color: tan; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">tan</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('teal')">
+        <div class="color-swatch" style="background-color: teal; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">teal</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('thistle')">
+        <div class="color-swatch" style="background-color: thistle; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">thistle</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('tomato')">
+        <div class="color-swatch" style="background-color: tomato; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">tomato</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('turquoise')">
+        <div class="color-swatch" style="background-color: turquoise; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">turquoise</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('violet')">
+        <div class="color-swatch" style="background-color: violet; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">violet</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('wheat')">
+        <div class="color-swatch" style="background-color: wheat; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">wheat</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('whitesmoke')">
+        <div class="color-swatch" style="background-color: whitesmoke; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">whitesmoke</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('yellowgreen')">
+        <div class="color-swatch" style="background-color: yellowgreen; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">yellowgreen</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+      <div class="color-card" onclick="showColorDetails('transparent')">
+        <div class="color-swatch" style="background-color: transparent; color: #000000;">
+          3
+        </div>
+        <div class="color-info">
+          <div class="color-value">transparent</div>
+          <div class="color-count">3 occurrences</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="colorModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">
+          <div class="modal-color-swatch" id="modalColorSwatch"></div>
+          <div>
+            <div class="modal-color-name" id="modalColorName"></div>
+          </div>
+        </div>
+        <div>
+          <button class="copy-button" onclick="copyColorFromModal()">Copy Color</button>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="locations-summary" id="locationsSummary"></div>
+        <ul class="location-list" id="locationsList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="copy-notification" id="copyNotification">
+    Color copied to clipboard!
+  </div>
+
+  <script>
+    const colorLocations = {"white":[{"file":"README.md","line":88},{"file":"README.md","line":105},{"file":"colors.csv","line":2},{"file":"colors.html","line":27},{"file":"colors.html","line":74},{"file":"colors.html","line":99},{"file":"colors.html","line":120},{"file":"colors.html","line":152},{"file":"colors.html","line":193},{"file":"colors.html","line":320},{"file":"colors.html","line":321},{"file":"colors.html","line":325},{"file":"colors.html","line":556},{"file":"index.js","line":19},{"file":"index.js","line":141},{"file":"index.js","line":199},{"file":"index.js","line":241},{"file":"index.js","line":286},{"file":"index.js","line":333},{"file":"index.js","line":358},{"file":"index.js","line":379},{"file":"index.js","line":411},{"file":"index.js","line":452},{"file":"test-files/component.js","line":6},{"file":"test-files/component.js","line":16},{"file":"test-files/styles.css","line":5}],"#000000":[{"file":"colors.csv","line":3},{"file":"colors.html","line":321},{"file":"colors.html","line":330},{"file":"colors.html","line":357},{"file":"colors.html","line":393},{"file":"colors.html","line":402},{"file":"colors.html","line":411},{"file":"colors.html","line":420},{"file":"colors.html","line":429},{"file":"colors.html","line":447},{"file":"colors.html","line":456},{"file":"colors.html","line":474},{"file":"colors.html","line":483},{"file":"colors.html","line":492},{"file":"colors.html","line":501},{"file":"colors.html","line":510},{"file":"colors.html","line":519},{"file":"index.js","line":203},{"file":"index.js","line":232},{"file":"index.js","line":235},{"file":"index.js","line":242}],"#333":[{"file":"colors.csv","line":4},{"file":"colors.html","line":36},{"file":"colors.html","line":56},{"file":"colors.html","line":105},{"file":"colors.html","line":119},{"file":"colors.html","line":225},{"file":"colors.html","line":338},{"file":"colors.html","line":339},{"file":"colors.html","line":343},{"file":"colors.html","line":556},{"file":"index.js","line":295},{"file":"index.js","line":315},{"file":"index.js","line":364},{"file":"index.js","line":378},{"file":"index.js","line":484},{"file":"test-files/index.html","line":7},{"file":"test-files/styles.css","line":6}],"#f5f5f5":[{"file":"colors.csv","line":7},{"file":"colors.html","line":16},{"file":"colors.html","line":224},{"file":"colors.html","line":267},{"file":"colors.html","line":401},{"file":"colors.html","line":402},{"file":"colors.html","line":406},{"file":"colors.html","line":556},{"file":"index.js","line":275},{"file":"index.js","line":483},{"file":"index.js","line":526},{"file":"test-files/index.html","line":6}],"#fff":[{"file":"README.md","line":8},{"file":"README.md","line":87},{"file":"colors.csv","line":5},{"file":"colors.html","line":329},{"file":"colors.html","line":330},{"file":"colors.html","line":334},{"file":"colors.html","line":556},{"file":"index.js","line":9},{"file":"test-files/component.js","line":12},{"file":"test-files/index.html","line":16},{"file":"test-files/styles.css","line":11}],"#ffffff":[{"file":"README.md","line":8},{"file":"colors.csv","line":8},{"file":"colors.html","line":339},{"file":"colors.html","line":348},{"file":"colors.html","line":366},{"file":"colors.html","line":375},{"file":"colors.html","line":384},{"file":"colors.html","line":438},{"file":"colors.html","line":465},{"file":"index.js","line":9},{"file":"index.js","line":242}],"rgba(0, 0, 0, 0.1)":[{"file":"README.md","line":89},{"file":"colors.csv","line":6},{"file":"colors.html","line":30},{"file":"colors.html","line":77},{"file":"colors.html","line":464},{"file":"colors.html","line":465},{"file":"colors.html","line":469},{"file":"colors.html","line":556},{"file":"index.js","line":289},{"file":"index.js","line":336},{"file":"test-files/styles.css","line":12}],"black":[{"file":"README.md","line":105},{"file":"colors.csv","line":9},{"file":"colors.html","line":419},{"file":"colors.html","line":420},{"file":"colors.html","line":424},{"file":"colors.html","line":556},{"file":"index.js","line":19},{"file":"index.js","line":141},{"file":"index.js","line":199},{"file":"index.js","line":241},{"file":"test-files/index.html","line":11}],"red":[{"file":"README.md","line":11},{"file":"colors.csv","line":14},{"file":"colors.html","line":428},{"file":"colors.html","line":429},{"file":"colors.html","line":433},{"file":"colors.html","line":556},{"file":"index.js","line":19},{"file":"index.js","line":141},{"file":"test-files/index.html","line":16}],"blue":[{"file":"README.md","line":11},{"file":"colors.csv","line":10},{"file":"colors.html","line":491},{"file":"colors.html","line":492},{"file":"colors.html","line":496},{"file":"colors.html","line":556},{"file":"index.js","line":19},{"file":"index.js","line":141},{"file":"test-files/styles.css","line":21}],"lightblue":[{"file":"README.md","line":11},{"file":"colors.csv","line":11},{"file":"colors.html","line":518},{"file":"colors.html","line":519},{"file":"colors.html","line":523},{"file":"colors.html","line":556},{"file":"index.js","line":19},{"file":"index.js","line":141},{"file":"test-files/styles.css","line":27}],"rgba(255, 255, 255, 0.5)":[{"file":"README.md","line":9},{"file":"colors.csv","line":12},{"file":"colors.html","line":482},{"file":"colors.html","line":483},{"file":"colors.html","line":487},{"file":"colors.html","line":556},{"file":"index.js","line":12},{"file":"test-files/styles.css","line":17}],"hsl(120, 100%, 50%)":[{"file":"README.md","line":10},{"file":"colors.csv","line":13},{"file":"colors.html","line":473},{"file":"colors.html","line":474},{"file":"colors.html","line":478},{"file":"colors.html","line":556},{"file":"index.js","line":15},{"file":"test-files/styles.css","line":16}],"#f0f0f0":[{"file":"colors.csv","line":15},{"file":"colors.html","line":240},{"file":"colors.html","line":500},{"file":"colors.html","line":501},{"file":"colors.html","line":505},{"file":"colors.html","line":556},{"file":"index.js","line":499},{"file":"test-files/styles.css","line":22}],"yellow":[{"file":"colors.csv","line":16},{"file":"colors.html","line":410},{"file":"colors.html","line":411},{"file":"colors.html","line":415},{"file":"colors.html","line":556},{"file":"index.js","line":19},{"file":"index.js","line":141},{"file":"test-files/index.html","line":10}],"#666":[{"file":"colors.csv","line":20},{"file":"colors.html","line":45},{"file":"colors.html","line":261},{"file":"colors.html","line":270},{"file":"index.js","line":304},{"file":"index.js","line":520},{"file":"index.js","line":529}],"#999":[{"file":"colors.csv","line":21},{"file":"colors.html","line":61},{"file":"colors.html","line":112},{"file":"colors.html","line":211},{"file":"index.js","line":320},{"file":"index.js","line":371},{"file":"index.js","line":470}],"#ff5733":[{"file":"colors.csv","line":17},{"file":"colors.html","line":446},{"file":"colors.html","line":447},{"file":"colors.html","line":451},{"file":"colors.html","line":556},{"file":"test-files/styles.css","line":4}],"rgb(255, 99, 71)":[{"file":"colors.csv","line":18},{"file":"colors.html","line":455},{"file":"colors.html","line":456},{"file":"colors.html","line":460},{"file":"colors.html","line":556},{"file":"test-files/styles.css","line":10}],"hsla(210, 50%, 50%, 0.8)":[{"file":"colors.csv","line":19},{"file":"colors.html","line":509},{"file":"colors.html","line":510},{"file":"colors.html","line":514},{"file":"colors.html","line":556},{"file":"test-files/styles.css","line":26}],"#2c3e50":[{"file":"colors.csv","line":22},{"file":"colors.html","line":347},{"file":"colors.html","line":348},{"file":"colors.html","line":352},{"file":"colors.html","line":556},{"file":"test-files/component.js","line":5}],"rgb(52, 152, 219)":[{"file":"colors.csv","line":23},{"file":"colors.html","line":356},{"file":"colors.html","line":357},{"file":"colors.html","line":361},{"file":"colors.html","line":556},{"file":"test-files/component.js","line":10}],"#2980b9":[{"file":"colors.csv","line":24},{"file":"colors.html","line":365},{"file":"colors.html","line":366},{"file":"colors.html","line":370},{"file":"colors.html","line":556},{"file":"test-files/component.js","line":11}],"rgba(231, 76, 60, 0.9)":[{"file":"colors.csv","line":25},{"file":"colors.html","line":374},{"file":"colors.html","line":375},{"file":"colors.html","line":379},{"file":"colors.html","line":556},{"file":"test-files/component.js","line":15}],"#e74c3c":[{"file":"colors.csv","line":26},{"file":"colors.html","line":383},{"file":"colors.html","line":384},{"file":"colors.html","line":388},{"file":"colors.html","line":556},{"file":"test-files/component.js","line":20}],"rgb(46, 204, 113)":[{"file":"colors.csv","line":27},{"file":"colors.html","line":392},{"file":"colors.html","line":393},{"file":"colors.html","line":397},{"file":"colors.html","line":556},{"file":"test-files/component.js","line":21}],"rgb(100, 100, 100)":[{"file":"colors.csv","line":28},{"file":"colors.html","line":437},{"file":"colors.html","line":438},{"file":"colors.html","line":442},{"file":"colors.html","line":556},{"file":"test-files/index.html","line":17}],"#0066cc":[{"file":"colors.csv","line":29},{"file":"colors.html","line":192},{"file":"colors.html","line":255},{"file":"index.js","line":451},{"file":"index.js","line":514}],"#fff0":[{"file":"README.md","line":8},{"file":"colors.csv","line":30},{"file":"index.js","line":9}],"#ffffff00":[{"file":"README.md","line":8},{"file":"colors.csv","line":31},{"file":"index.js","line":9}],"rgb(255, 255, 255)":[{"file":"README.md","line":9},{"file":"colors.csv","line":32},{"file":"index.js","line":12}],"hsla(120, 100%, 50%, 0.5)":[{"file":"README.md","line":10},{"file":"colors.csv","line":33},{"file":"index.js","line":15}],"rgba(0, 0, 0, 0.15)":[{"file":"colors.csv","line":34},{"file":"colors.html","line":84},{"file":"index.js","line":343}],"rgba(0, 0, 0, 0.7)":[{"file":"colors.csv","line":35},{"file":"colors.html","line":140},{"file":"index.js","line":399}],"rgba(0, 0, 0, 0.3)":[{"file":"colors.csv","line":36},{"file":"colors.html","line":160},{"file":"index.js","line":419}],"#e0e0e0":[{"file":"colors.csv","line":37},{"file":"colors.html","line":165},{"file":"index.js","line":424}],"#ddd":[{"file":"colors.csv","line":38},{"file":"colors.html","line":184},{"file":"index.js","line":443}],"#0052a3":[{"file":"colors.csv","line":39},{"file":"colors.html","line":204},{"file":"index.js","line":463}],"#f9f9f9":[{"file":"colors.csv","line":40},{"file":"colors.html","line":249},{"file":"index.js","line":508}],"aliceblue":[{"file":"colors.csv","line":41},{"file":"index.js","line":19},{"file":"index.js","line":141}],"antiquewhite":[{"file":"colors.csv","line":42},{"file":"index.js","line":19},{"file":"index.js","line":141}],"aqua":[{"file":"colors.csv","line":43},{"file":"index.js","line":19},{"file":"index.js","line":141}],"aquamarine":[{"file":"colors.csv","line":44},{"file":"index.js","line":19},{"file":"index.js","line":141}],"azure":[{"file":"colors.csv","line":45},{"file":"index.js","line":19},{"file":"index.js","line":141}],"beige":[{"file":"colors.csv","line":46},{"file":"index.js","line":19},{"file":"index.js","line":141}],"bisque":[{"file":"colors.csv","line":47},{"file":"index.js","line":19},{"file":"index.js","line":141}],"blanchedalmond":[{"file":"colors.csv","line":48},{"file":"index.js","line":19},{"file":"index.js","line":141}],"blueviolet":[{"file":"colors.csv","line":49},{"file":"index.js","line":19},{"file":"index.js","line":141}],"brown":[{"file":"colors.csv","line":50},{"file":"index.js","line":19},{"file":"index.js","line":141}],"burlywood":[{"file":"colors.csv","line":51},{"file":"index.js","line":19},{"file":"index.js","line":141}],"cadetblue":[{"file":"colors.csv","line":52},{"file":"index.js","line":19},{"file":"index.js","line":141}],"chartreuse":[{"file":"colors.csv","line":53},{"file":"index.js","line":19},{"file":"index.js","line":141}],"chocolate":[{"file":"colors.csv","line":54},{"file":"index.js","line":19},{"file":"index.js","line":141}],"coral":[{"file":"colors.csv","line":55},{"file":"index.js","line":19},{"file":"index.js","line":141}],"cornflowerblue":[{"file":"colors.csv","line":56},{"file":"index.js","line":19},{"file":"index.js","line":141}],"cornsilk":[{"file":"colors.csv","line":57},{"file":"index.js","line":19},{"file":"index.js","line":141}],"crimson":[{"file":"colors.csv","line":58},{"file":"index.js","line":19},{"file":"index.js","line":141}],"cyan":[{"file":"colors.csv","line":59},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkblue":[{"file":"colors.csv","line":60},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkcyan":[{"file":"colors.csv","line":61},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkgoldenrod":[{"file":"colors.csv","line":62},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkgray":[{"file":"colors.csv","line":63},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkgrey":[{"file":"colors.csv","line":64},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkgreen":[{"file":"colors.csv","line":65},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkkhaki":[{"file":"colors.csv","line":66},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkmagenta":[{"file":"colors.csv","line":67},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkolivegreen":[{"file":"colors.csv","line":68},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkorange":[{"file":"colors.csv","line":69},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkorchid":[{"file":"colors.csv","line":70},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkred":[{"file":"colors.csv","line":71},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darksalmon":[{"file":"colors.csv","line":72},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkseagreen":[{"file":"colors.csv","line":73},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkslateblue":[{"file":"colors.csv","line":74},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkslategray":[{"file":"colors.csv","line":75},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkslategrey":[{"file":"colors.csv","line":76},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkturquoise":[{"file":"colors.csv","line":77},{"file":"index.js","line":19},{"file":"index.js","line":141}],"darkviolet":[{"file":"colors.csv","line":78},{"file":"index.js","line":19},{"file":"index.js","line":141}],"deeppink":[{"file":"colors.csv","line":79},{"file":"index.js","line":19},{"file":"index.js","line":141}],"deepskyblue":[{"file":"colors.csv","line":80},{"file":"index.js","line":19},{"file":"index.js","line":141}],"dimgray":[{"file":"colors.csv","line":81},{"file":"index.js","line":19},{"file":"index.js","line":141}],"dimgrey":[{"file":"colors.csv","line":82},{"file":"index.js","line":19},{"file":"index.js","line":141}],"dodgerblue":[{"file":"colors.csv","line":83},{"file":"index.js","line":19},{"file":"index.js","line":141}],"firebrick":[{"file":"colors.csv","line":84},{"file":"index.js","line":19},{"file":"index.js","line":141}],"floralwhite":[{"file":"colors.csv","line":85},{"file":"index.js","line":19},{"file":"index.js","line":141}],"forestgreen":[{"file":"colors.csv","line":86},{"file":"index.js","line":19},{"file":"index.js","line":141}],"fuchsia":[{"file":"colors.csv","line":87},{"file":"index.js","line":19},{"file":"index.js","line":141}],"gainsboro":[{"file":"colors.csv","line":88},{"file":"index.js","line":19},{"file":"index.js","line":141}],"ghostwhite":[{"file":"colors.csv","line":89},{"file":"index.js","line":19},{"file":"index.js","line":141}],"gold":[{"file":"colors.csv","line":90},{"file":"index.js","line":19},{"file":"index.js","line":141}],"goldenrod":[{"file":"colors.csv","line":91},{"file":"index.js","line":19},{"file":"index.js","line":141}],"gray":[{"file":"colors.csv","line":92},{"file":"index.js","line":19},{"file":"index.js","line":141}],"grey":[{"file":"colors.csv","line":93},{"file":"index.js","line":19},{"file":"index.js","line":141}],"green":[{"file":"colors.csv","line":94},{"file":"index.js","line":19},{"file":"index.js","line":141}],"greenyellow":[{"file":"colors.csv","line":95},{"file":"index.js","line":19},{"file":"index.js","line":141}],"honeydew":[{"file":"colors.csv","line":96},{"file":"index.js","line":19},{"file":"index.js","line":141}],"hotpink":[{"file":"colors.csv","line":97},{"file":"index.js","line":19},{"file":"index.js","line":141}],"indianred":[{"file":"colors.csv","line":98},{"file":"index.js","line":19},{"file":"index.js","line":141}],"indigo":[{"file":"colors.csv","line":99},{"file":"index.js","line":19},{"file":"index.js","line":141}],"ivory":[{"file":"colors.csv","line":100},{"file":"index.js","line":19},{"file":"index.js","line":141}],"khaki":[{"file":"colors.csv","line":101},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lavender":[{"file":"colors.csv","line":102},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lavenderblush":[{"file":"colors.csv","line":103},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lawngreen":[{"file":"colors.csv","line":104},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lemonchiffon":[{"file":"colors.csv","line":105},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightcoral":[{"file":"colors.csv","line":106},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightcyan":[{"file":"colors.csv","line":107},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightgoldenrodyellow":[{"file":"colors.csv","line":108},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightgray":[{"file":"colors.csv","line":109},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightgrey":[{"file":"colors.csv","line":110},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightgreen":[{"file":"colors.csv","line":111},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightpink":[{"file":"colors.csv","line":112},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightsalmon":[{"file":"colors.csv","line":113},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightseagreen":[{"file":"colors.csv","line":114},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightskyblue":[{"file":"colors.csv","line":115},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightslategray":[{"file":"colors.csv","line":116},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightslategrey":[{"file":"colors.csv","line":117},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightsteelblue":[{"file":"colors.csv","line":118},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lightyellow":[{"file":"colors.csv","line":119},{"file":"index.js","line":19},{"file":"index.js","line":141}],"lime":[{"file":"colors.csv","line":120},{"file":"index.js","line":19},{"file":"index.js","line":141}],"limegreen":[{"file":"colors.csv","line":121},{"file":"index.js","line":19},{"file":"index.js","line":141}],"linen":[{"file":"colors.csv","line":122},{"file":"index.js","line":19},{"file":"index.js","line":141}],"magenta":[{"file":"colors.csv","line":123},{"file":"index.js","line":19},{"file":"index.js","line":141}],"maroon":[{"file":"colors.csv","line":124},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumaquamarine":[{"file":"colors.csv","line":125},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumblue":[{"file":"colors.csv","line":126},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumorchid":[{"file":"colors.csv","line":127},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumpurple":[{"file":"colors.csv","line":128},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumseagreen":[{"file":"colors.csv","line":129},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumslateblue":[{"file":"colors.csv","line":130},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumspringgreen":[{"file":"colors.csv","line":131},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumturquoise":[{"file":"colors.csv","line":132},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mediumvioletred":[{"file":"colors.csv","line":133},{"file":"index.js","line":19},{"file":"index.js","line":141}],"midnightblue":[{"file":"colors.csv","line":134},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mintcream":[{"file":"colors.csv","line":135},{"file":"index.js","line":19},{"file":"index.js","line":141}],"mistyrose":[{"file":"colors.csv","line":136},{"file":"index.js","line":19},{"file":"index.js","line":141}],"moccasin":[{"file":"colors.csv","line":137},{"file":"index.js","line":19},{"file":"index.js","line":141}],"navajowhite":[{"file":"colors.csv","line":138},{"file":"index.js","line":19},{"file":"index.js","line":141}],"navy":[{"file":"colors.csv","line":139},{"file":"index.js","line":19},{"file":"index.js","line":141}],"oldlace":[{"file":"colors.csv","line":140},{"file":"index.js","line":19},{"file":"index.js","line":141}],"olive":[{"file":"colors.csv","line":141},{"file":"index.js","line":19},{"file":"index.js","line":141}],"olivedrab":[{"file":"colors.csv","line":142},{"file":"index.js","line":19},{"file":"index.js","line":141}],"orange":[{"file":"colors.csv","line":143},{"file":"index.js","line":19},{"file":"index.js","line":141}],"orangered":[{"file":"colors.csv","line":144},{"file":"index.js","line":19},{"file":"index.js","line":141}],"orchid":[{"file":"colors.csv","line":145},{"file":"index.js","line":19},{"file":"index.js","line":141}],"palegoldenrod":[{"file":"colors.csv","line":146},{"file":"index.js","line":19},{"file":"index.js","line":141}],"palegreen":[{"file":"colors.csv","line":147},{"file":"index.js","line":19},{"file":"index.js","line":141}],"paleturquoise":[{"file":"colors.csv","line":148},{"file":"index.js","line":19},{"file":"index.js","line":141}],"palevioletred":[{"file":"colors.csv","line":149},{"file":"index.js","line":19},{"file":"index.js","line":141}],"papayawhip":[{"file":"colors.csv","line":150},{"file":"index.js","line":19},{"file":"index.js","line":141}],"peachpuff":[{"file":"colors.csv","line":151},{"file":"index.js","line":19},{"file":"index.js","line":141}],"peru":[{"file":"colors.csv","line":152},{"file":"index.js","line":19},{"file":"index.js","line":141}],"pink":[{"file":"colors.csv","line":153},{"file":"index.js","line":19},{"file":"index.js","line":141}],"plum":[{"file":"colors.csv","line":154},{"file":"index.js","line":19},{"file":"index.js","line":141}],"powderblue":[{"file":"colors.csv","line":155},{"file":"index.js","line":19},{"file":"index.js","line":141}],"purple":[{"file":"colors.csv","line":156},{"file":"index.js","line":19},{"file":"index.js","line":141}],"rebeccapurple":[{"file":"colors.csv","line":157},{"file":"index.js","line":19},{"file":"index.js","line":141}],"rosybrown":[{"file":"colors.csv","line":158},{"file":"index.js","line":19},{"file":"index.js","line":141}],"royalblue":[{"file":"colors.csv","line":159},{"file":"index.js","line":19},{"file":"index.js","line":141}],"saddlebrown":[{"file":"colors.csv","line":160},{"file":"index.js","line":19},{"file":"index.js","line":141}],"salmon":[{"file":"colors.csv","line":161},{"file":"index.js","line":19},{"file":"index.js","line":141}],"sandybrown":[{"file":"colors.csv","line":162},{"file":"index.js","line":19},{"file":"index.js","line":141}],"seagreen":[{"file":"colors.csv","line":163},{"file":"index.js","line":19},{"file":"index.js","line":141}],"seashell":[{"file":"colors.csv","line":164},{"file":"index.js","line":19},{"file":"index.js","line":141}],"sienna":[{"file":"colors.csv","line":165},{"file":"index.js","line":19},{"file":"index.js","line":141}],"silver":[{"file":"colors.csv","line":166},{"file":"index.js","line":19},{"file":"index.js","line":141}],"skyblue":[{"file":"colors.csv","line":167},{"file":"index.js","line":19},{"file":"index.js","line":141}],"slateblue":[{"file":"colors.csv","line":168},{"file":"index.js","line":19},{"file":"index.js","line":141}],"slategray":[{"file":"colors.csv","line":169},{"file":"index.js","line":19},{"file":"index.js","line":141}],"slategrey":[{"file":"colors.csv","line":170},{"file":"index.js","line":19},{"file":"index.js","line":141}],"snow":[{"file":"colors.csv","line":171},{"file":"index.js","line":19},{"file":"index.js","line":141}],"springgreen":[{"file":"colors.csv","line":172},{"file":"index.js","line":19},{"file":"index.js","line":141}],"steelblue":[{"file":"colors.csv","line":173},{"file":"index.js","line":19},{"file":"index.js","line":141}],"tan":[{"file":"colors.csv","line":174},{"file":"index.js","line":19},{"file":"index.js","line":141}],"teal":[{"file":"colors.csv","line":175},{"file":"index.js","line":19},{"file":"index.js","line":141}],"thistle":[{"file":"colors.csv","line":176},{"file":"index.js","line":19},{"file":"index.js","line":141}],"tomato":[{"file":"colors.csv","line":177},{"file":"index.js","line":19},{"file":"index.js","line":141}],"turquoise":[{"file":"colors.csv","line":178},{"file":"index.js","line":19},{"file":"index.js","line":141}],"violet":[{"file":"colors.csv","line":179},{"file":"index.js","line":19},{"file":"index.js","line":141}],"wheat":[{"file":"colors.csv","line":180},{"file":"index.js","line":19},{"file":"index.js","line":141}],"whitesmoke":[{"file":"colors.csv","line":181},{"file":"index.js","line":19},{"file":"index.js","line":141}],"yellowgreen":[{"file":"colors.csv","line":182},{"file":"index.js","line":19},{"file":"index.js","line":141}],"transparent":[{"file":"colors.csv","line":183},{"file":"index.js","line":19},{"file":"index.js","line":141}]};
+    let currentColor = null;
+
+    function showColorDetails(color) {
+      const modal = document.getElementById('colorModal');
+      const colorSwatch = document.getElementById('modalColorSwatch');
+      const colorName = document.getElementById('modalColorName');
+      const locationsSummary = document.getElementById('locationsSummary');
+      const locationsList = document.getElementById('locationsList');
+
+      currentColor = color;
+      const locations = colorLocations[color] || [];
+
+      colorSwatch.style.backgroundColor = color;
+      colorName.textContent = color;
+
+      const uniqueFiles = [...new Set(locations.map(loc => loc.file))].length;
+      locationsSummary.innerHTML = `Found in <strong>${uniqueFiles}</strong> file${uniqueFiles !== 1 ? 's' : ''} with <strong>${locations.length}</strong> total occurrence${locations.length !== 1 ? 's' : ''}`;
+
+      locationsList.innerHTML = locations.map(loc =>
+        `<li class="location-item">
+          <div class="location-file">${loc.file}</div>
+          <div class="location-line">Line ${loc.line}</div>
+        </li>`
+      ).join('');
+
+      modal.classList.add('show');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('colorModal');
+      modal.classList.remove('show');
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('colorModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    function copyColorFromModal() {
+      if (currentColor) {
+        copyColor(currentColor);
+      }
+    }
+
+    function copyColor(color) {
+      navigator.clipboard.writeText(color).then(() => {
+        const notification = document.getElementById('copyNotification');
+        notification.classList.add('show');
+        setTimeout(() => {
+          notification.classList.remove('show');
+        }, 2000);
+      }).catch(err => {
+        console.error('Failed to copy:', err);
+      });
+    }
+  </script>
+</body>
+</html>
