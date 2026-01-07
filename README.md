@@ -1,3 +1,5 @@
+<img width="3840" height="2160" alt="3" src="https://github.com/user-attachments/assets/9d074280-2fda-4cfc-a043-dacec1216081" />
+
 # what-color
 
 A CLI tool to find and count all CSS color declarations in your codebase and export them to CSV or HTML with beautiful color swatches.
