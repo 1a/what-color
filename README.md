@@ -1,4 +1,6 @@
 <img width="3840" height="2160" alt="3" src="https://github.com/user-attachments/assets/9d074280-2fda-4cfc-a043-dacec1216081" />
+<img width="1270" height="878" alt="what-color-demo" src="https://github.com/user-attachments/assets/46cc074d-6abf-4163-b583-bf56fd397dc4" />
+
 
 # what-color
 
